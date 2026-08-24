@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>E-Commerce Operations Report</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="dashboard_data.js"></script>
+<style>
+/* ============================================================
+   Design tokens - Power BI / Fluent visual language
+   ============================================================ */
+:root {
+    --nav-bg: #1E1E1E;
+    --nav-bg-hover: #2D2D2D;
+    --nav-text: #C8C6C4;
+    --nav-text-active: #FFFFFF;
+    --accent: #118DFF;
+    --bg: #F3F2F1;
+    --card-bg: #FFFFFF;
+    --border: #E1DFDD;
+    --text-primary: #252423;
+    --text-secondary: #605E5C;
+    --text-tertiary: #8A8886;
+    --good: #01B8AA;
+    --bad: #FD625E;
+    --warn: #F2C80F;
+
+    --c1: #01B8AA;
+    --c2: #374649;
+    --c3: #FD625E;
+    --c4: #F2C80F;
+    --c5: #5F6B6D;
+    --c6: #8AD4EB;
+    --c7: #FE9666;
+    --c8: #A66999;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg);
+    color: var(--text-primary);
+    font-size: 13px;
+    overflow: hidden;
+}
+
+/* ============================================================
+   App shell
+   ============================================================ */
+.app {
+    display: flex;
+    height: 100vh;
+    width: 100vw;
+}
+
+/* ---------------- Left nav (report pages) ---------------- */
+.nav {
+    width: 220px;
+    flex-shrink: 0;
+    background-color: var(--nav-bg);
+    display: flex;
+    flex-direction: column;
+    padding: 12px 0;
+}
+
+.nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 18px 20px;
+    color: var(--nav-text-active);
+    font-weight: 600;
+    font-size: 14px;
+    border-bottom: 1px solid #3B3A39;
+    margin-bottom: 8px;
+}
+
+.nav-brand .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    background: linear-gradient(135deg, var(--c1), var(--accent));
+    flex-shrink: 0;
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 18px;
+    color: var(--nav-text);
+    cursor: pointer;
+    font-size: 13px;
+    border-left: 3px solid transparent;
+    transition: background-color 0.12s ease, color 0.12s ease;
+    user-select: none;
+}
+
+.nav-item:hover {
+    background-color: var(--nav-bg-hover);
+    color: var(--nav-text-active);
+}
+
+.nav-item.active {
+    background-color: var(--nav-bg-hover);
+    color: var(--nav-text-active);
+    border-left-color: var(--accent);
+}
+
+.nav-item .icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+}
+
+.nav-footer {
+    margin-top: auto;
+    padding: 12px 18px;
+    color: var(--text-tertiary);
+    font-size: 10.5px;
+    color: #8A8886;
+    line-height: 1.5;
+    border-top: 1px solid #3B3A39;
+}
+
+/* ---------------- Main area ---------------- */
+.main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* ---------------- Filter bar ---------------- */
+.filterbar {
+    background-color: var(--card-bg);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+}
+
+.filter-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-right: 2px;
+}
+
+.filter-group {
+    position: relative;
+}
+
+.filter-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background-color: #FAFAFA;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    color: var(--text-primary);
+    cursor: pointer;
+    min-width: 110px;
+    transition: border-color 0.12s ease;
+}
+
+.filter-btn:hover { border-color: var(--accent); }
+.filter-btn.has-selection { border-color: var(--accent); background-color: #EFF6FC; }
+
+.filter-btn .count {
+    background-color: var(--accent);
+    color: white;
+    border-radius: 9px;
+    font-size: 10px;
+    padding: 1px 6px;
+    font-weight: 600;
+}
+
+.filter-btn .caret { margin-left: auto; color: var(--text-tertiary); font-size: 10px; }
+
+.filter-panel {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+    min-width: 220px;
+    max-height: 320px;
+    overflow-y: auto;
+    z-index: 100;
+    padding: 6px 0;
+}
+
+.filter-panel.open { display: block; }
+
+.filter-panel-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+.filter-panel-item:hover { background-color: #F3F2F1; }
+.filter-panel-item input { accent-color: var(--accent); }
+
+.filter-panel-search {
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 4px;
+}
+
+.filter-panel-search input {
+    width: 100%;
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    font-size: 12px;
+    font-family: inherit;
+}
+
+.btn-clear-filters {
+    margin-left: auto;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 6px 12px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.btn-clear-filters:hover { border-color: var(--bad); color: var(--bad); }
+
+.active-slice-summary {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    padding: 4px 20px;
+    background: #FAFAFA;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+}
+
+.active-slice-summary b { color: var(--accent); }
+
+/* ---------------- Report canvas ---------------- */
+.canvas {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 20px 40px;
+}
+
+.page-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 2px;
+    color: var(--text-primary);
+}
+
+.page-subtitle {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+}
+
+.page {
+    display: none;
+}
+
+.page.active {
+    display: block;
+}
+
+/* ---------------- KPI cards ---------------- */
+.kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.kpi-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 14px 16px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+}
+
+.kpi-label {
+    font-size: 11px;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+.kpi-value {
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.1;
+}
+
+.kpi-sub {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-top: 4px;
+}
+
+/* ---------------- Chart grid / cards ---------------- */
+.chart-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.chart-grid.cols-1 { grid-template-columns: 1fr; }
+.chart-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+
+.chart-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 14px 16px 8px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    display: flex;
+    flex-direction: column;
+    min-height: 260px;
+}
+
+.chart-card.tall { min-height: 340px; }
+
+.chart-card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+}
+
+.chart-card-subtitle {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-bottom: 10px;
+}
+
+.chart-wrap {
+    flex: 1;
+    position: relative;
+}
+
+/* ---------------- Data table ---------------- */
+.data-table-wrap {
+    max-height: 320px;
+    overflow-y: auto;
+}
+
+table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+table.data-table thead th {
+    position: sticky;
+    top: 0;
+    background: #FAFAFA;
+    text-align: left;
+    padding: 7px 10px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+table.data-table thead th:hover { color: var(--accent); }
+
+table.data-table tbody td {
+    padding: 6px 10px;
+    border-bottom: 1px solid #F3F2F1;
+    color: var(--text-primary);
+}
+
+table.data-table tbody tr:hover { background-color: #F8F8F8; }
+
+.rank-badge {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    line-height: 20px;
+    text-align: center;
+    border-radius: 3px;
+    background: var(--accent);
+    color: white;
+    font-size: 10.5px;
+    font-weight: 700;
+    margin-right: 6px;
+}
+
+.rank-badge.bottom { background: var(--bad); }
+
+.mono { font-family: "Cascadia Code", Consolas, monospace; font-size: 11px; color: var(--text-tertiary); }
+
+.pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 10.5px;
+    font-weight: 600;
+}
+.pill.delivered { background: #E6F7F5; color: var(--good); }
+.pill.shipped { background: #E8F1FB; color: var(--accent); }
+.pill.canceled { background: #FDECEC; color: var(--bad); }
+.pill.other { background: #F3F2F1; color: var(--text-secondary); }
+
+/* ---------------- Loading state ---------------- */
+.loading-screen {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 1000;
+}
+
+.spinner {
+    width: 32px;
+    height: 32px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-text { font-size: 13px; color: var(--text-secondary); }
+
+/* ---------------- Responsive ---------------- */
+@media (max-width: 1100px) {
+    .chart-grid, .chart-grid.cols-3 { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 900px) {
+    .nav { width: 60px; }
+    .nav-brand span.label, .nav-item span.label { display: none; }
+    .nav-brand { justify-content: center; padding: 8px; }
+    .nav-item { justify-content: center; padding: 12px 8px; }
+    .nav-footer { display: none; }
+}
+
+@media (max-width: 640px) {
+    .app { flex-direction: column; height: auto; overflow: visible; }
+    body { overflow: auto; }
+    .nav { width: 100%; flex-direction: row; overflow-x: auto; padding: 6px; }
+    .nav-brand { display: none; }
+    .nav-item { flex-direction: column; gap: 4px; padding: 8px 12px; font-size: 10px; border-left: none; border-bottom: 3px solid transparent; white-space: nowrap; }
+    .nav-item.active { border-left: none; border-bottom-color: var(--accent); }
+    .canvas { overflow-y: visible; }
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<div class="loading-screen" id="loadingScreen">
+    <div class="spinner"></div>
+    <div class="loading-text">Loading report data&hellip;</div>
+</div>
+
+<div class="app" id="app" style="display:none;">
+
+    <!-- ============ Left Navigation ============ -->
+    <nav class="nav">
+        <div class="nav-brand">
+            <div class="dot"></div>
+            <span class="label">Ops Analytics</span>
+        </div>
+        <div class="nav-item active" data-page="overview">
+            <span class="icon">&#9776;</span><span class="label">Executive Overview</span>
+        </div>
+        <div class="nav-item" data-page="behavior">
+            <span class="icon">&#128100;</span><span class="label">Order &amp; Customer Behavior</span>
+        </div>
+        <div class="nav-item" data-page="delivery">
+            <span class="icon">&#128666;</span><span class="label">Delivery &amp; Operations</span>
+        </div>
+        <div class="nav-item" data-page="sellers">
+            <span class="icon">&#127970;</span><span class="label">Seller Performance</span>
+        </div>
+        <div class="nav-item" data-page="products">
+            <span class="icon">&#128230;</span><span class="label">Product &amp; Category</span>
+        </div>
+        <div class="nav-footer">
+            <div id="rowCountFooter">&nbsp;</div>
+            Olist e-commerce dataset<br>Report generated client-side
+        </div>
+    </nav>
+
+    <!-- ============ Main Area ============ -->
+    <div class="main">
+
+        <!-- ---- Filter bar ---- -->
+        <div class="filterbar" id="filterbar">
+            <span class="filter-label">Filters:</span>
+
+            <div class="filter-group">
+                <button class="filter-btn" id="btnMonth">Date <span class="caret">&#9662;</span></button>
+                <div class="filter-panel" id="panelMonth"></div>
+            </div>
+
+            <div class="filter-group">
+                <button class="filter-btn" id="btnCategory">Category <span class="caret">&#9662;</span></button>
+                <div class="filter-panel" id="panelCategory">
+                    <div class="filter-panel-search"><input type="text" placeholder="Search categories&hellip;" id="searchCategory"></div>
+                    <div id="listCategory"></div>
+                </div>
+            </div>
+
+            <div class="filter-group">
+                <button class="filter-btn" id="btnSeller">Seller <span class="caret">&#9662;</span></button>
+                <div class="filter-panel" id="panelSeller">
+                    <div class="filter-panel-search"><input type="text" placeholder="Search top 50 sellers&hellip;" id="searchSeller"></div>
+                    <div id="listSeller"></div>
+                </div>
+            </div>
+
+            <div class="filter-group">
+                <button class="filter-btn" id="btnStatus">Order Status <span class="caret">&#9662;</span></button>
+                <div class="filter-panel" id="panelStatus"></div>
+            </div>
+
+            <div class="filter-group">
+                <button class="filter-btn" id="btnPayment">Payment Type <span class="caret">&#9662;</span></button>
+                <div class="filter-panel" id="panelPayment"></div>
+            </div>
+
+            <div class="filter-group">
+                <button class="filter-btn" id="btnState">Customer State <span class="caret">&#9662;</span></button>
+                <div class="filter-panel" id="panelState">
+                    <div class="filter-panel-search"><input type="text" placeholder="Search states&hellip;" id="searchState"></div>
+                    <div id="listState"></div>
+                </div>
+            </div>
+
+            <button class="btn-clear-filters" id="btnClearFilters">Clear all filters</button>
+        </div>
+
+        <div class="active-slice-summary" id="activeSliceSummary"></div>
+
+        <!-- ---- Canvas: pages ---- -->
+        <div class="canvas" id="canvas">
+
+            <!-- ============ PAGE 1: Executive Overview ============ -->
+            <section class="page active" id="page-overview">
+                <div class="page-title">Executive Overview</div>
+                <div class="page-subtitle">Company-wide performance across revenue, orders, customers and satisfaction.</div>
+
+                <div class="kpi-row">
+                    <div class="kpi-card"><div class="kpi-label">Revenue</div><div class="kpi-value" id="kpiRevenue">-</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Orders</div><div class="kpi-value" id="kpiOrders">-</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Customers</div><div class="kpi-value" id="kpiCustomers">-</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Avg Order Value</div><div class="kpi-value" id="kpiAOV">-</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Avg Delivery Time</div><div class="kpi-value" id="kpiAvgDelivery">-</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Review Score</div><div class="kpi-value" id="kpiReview">-</div></div>
+                </div>
+
+                <div class="chart-grid cols-1">
+                    <div class="chart-card tall">
+                        <div class="chart-card-title">Revenue &amp; Order Trend</div>
+                        <div class="chart-card-subtitle">Monthly revenue (bars) and order count (line)</div>
+                        <div class="chart-wrap"><canvas id="chartOverviewTrend"></canvas></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============ PAGE 2: Order & Customer Behavior ============ -->
+            <section class="page" id="page-behavior">
+                <div class="page-title">Order &amp; Customer Behavior</div>
+                <div class="page-subtitle">How orders arrive over time, who places them, and how they pay.</div>
+
+                <div class="kpi-row">
+                    <div class="kpi-card"><div class="kpi-label">Total Orders</div><div class="kpi-value" id="kpiBehOrders">-</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Repeat Order Share</div><div class="kpi-value" id="kpiRepeatShare">-</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Unique Customers</div><div class="kpi-value" id="kpiBehCustomers">-</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Avg Orders / Customer</div><div class="kpi-value" id="kpiOrdersPerCust">-</div></div>
+                </div>
+
+                <div class="chart-grid cols-1" style="margin-bottom:12px;">
+                    <div class="chart-card">
+                        <div class="chart-card-title">Orders Over Time</div>
+                        <div class="chart-card-subtitle">Monthly order volume</div>
+                        <div class="chart-wrap"><canvas id="chartOrdersOverTime"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="chart-grid">
+                    <div class="chart-card">
+                        <div class="chart-card-title">Payment Methods</div>
+                        <div class="chart-card-subtitle">Share of orders by primary payment type</div>
+                        <div class="chart-wrap"><canvas id="chartPaymentMethods"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-card-title">Order Status</div>
+                        <div class="chart-card-subtitle">Current status breakdown</div>
+                        <div class="chart-wrap"><canvas id="chartOrderStatus"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-card-title">Repeat vs. One-Time Customers</div>
+                        <div class="chart-card-subtitle">Share of orders by customer type</div>
+                        <div class="chart-wrap"><canvas id="chartRepeatBehavior"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-card-title">Orders by Customer State</div>
+                        <div class="chart-card-subtitle">Top 10 states by order volume</div>
+                        <div class="chart-wrap"><canvas id="chartCustByState"></canvas></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============ PAGE 3: Delivery & Operations ============ -->
+            <section class="page" id="page-delivery">
+                <div class="page-title">Delivery &amp; Operations</div>
+                <div class="page-subtitle">Fulfillment speed, reliability, and operating efficiency.</div>
+
+                <div class="kpi-row">
+                    <div class="kpi-card"><div class="kpi-label">Avg Delivery Days</div><div class="kpi-value" id="kpiDelAvgDays">-</div></div>
+                    <div class="kpi-card"><div class="kpi-label">On-Time Rate</div><div class="kpi-value" id="kpiOnTimeRate">-</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Late Delivery Rate</div><div class="kpi-value" id="kpiLateRate">-</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Avg Approval Time</div><div class="kpi-value" id="kpiApprovalTime">-</div></div>
+                </div>
+
+                <div class="chart-grid">
+                    <div class="chart-card">
+                        <div class="chart-card-title">Late-Delivery Rate by State</div>
+                        <div class="chart-card-subtitle">Top 10 states by order volume</div>
+                        <div class="chart-wrap"><canvas id="chartLateByState"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-card-title">Delivery Time Distribution</div>
+                        <div class="chart-card-subtitle">Delivered orders, grouped by days-to-deliver</div>
+                        <div class="chart-wrap"><canvas id="chartDeliveryDist"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-card-title">Review Score by Delivery Time</div>
+                        <div class="chart-card-subtitle">Faster delivery correlates with higher satisfaction</div>
+                        <div class="chart-wrap"><canvas id="chartReviewByDelivery"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-card-title">Delivery Trend Over Time</div>
+                        <div class="chart-card-subtitle">Avg delivery days by month</div>
+                        <div class="chart-wrap"><canvas id="chartDeliveryTrend"></canvas></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============ PAGE 4: Seller Performance ============ -->
+            <section class="page" id="page-sellers">
+                <div class="page-title">Seller Performance</div>
+                <div class="page-subtitle">Revenue, order volume, review scores, and delivery performance by seller.</div>
+
+                <div class="kpi-row">
+                    <div class="kpi-card"><div class="kpi-label">Active Sellers</div><div class="kpi-value" id="kpiActiveSellers">-</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Avg Revenue / Seller</div><div class="kpi-value" id="kpiAvgSellerRev">-</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Avg Seller Review</div><div class="kpi-value" id="kpiAvgSellerReview">-</div></div>
+                </div>
+
+                <div class="chart-grid" style="margin-bottom:12px;">
+                    <div class="chart-card">
+                        <div class="chart-card-title">Top 10 Sellers by Revenue</div>
+                        <div class="chart-wrap"><canvas id="chartTopSellers"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-card-title">Bottom 10 Sellers by Revenue</div>
+                        <div class="chart-card-subtitle">Among sellers with 5+ orders</div>
+                        <div class="chart-wrap"><canvas id="chartBottomSellers"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-card-title">All Sellers</div>
+                    <div class="chart-card-subtitle">Click a column header to sort</div>
+                    <div class="data-table-wrap">
+                        <table class="data-table" id="tableSellers">
+                            <thead><tr>
+                                <th data-key="rank">#</th>
+                                <th data-key="0">Seller ID</th>
+                                <th data-key="1">State</th>
+                                <th data-key="3">Revenue</th>
+                                <th data-key="4">Orders</th>
+                                <th data-key="5">Avg Review</th>
+                                <th data-key="6">Avg Delivery Days</th>
+                            </tr></thead>
+                            <tbody id="tableSellersBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============ PAGE 5: Product & Category Performance ============ -->
+            <section class="page" id="page-products">
+                <div class="page-title">Product &amp; Category Performance</div>
+                <div class="page-subtitle">Best-selling categories, revenue distribution, and category-level satisfaction.</div>
+
+                <div class="kpi-row">
+                    <div class="kpi-card"><div class="kpi-label">Active Categories</div><div class="kpi-value" id="kpiCategories">-</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Top Category</div><div class="kpi-value" id="kpiTopCategory" style="font-size:16px;">-</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Avg Freight Ratio</div><div class="kpi-value" id="kpiFreightRatio">-</div></div>
+                </div>
+
+                <div class="chart-grid" style="margin-bottom:12px;">
+                    <div class="chart-card">
+                        <div class="chart-card-title">Top 10 Categories by Revenue</div>
+                        <div class="chart-wrap"><canvas id="chartTopCategories"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-card-title">Revenue Share by Category</div>
+                        <div class="chart-card-subtitle">Top 8 + Other</div>
+                        <div class="chart-wrap"><canvas id="chartCategoryShare"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-card-title">All Categories</div>
+                    <div class="chart-card-subtitle">Click a column header to sort</div>
+                    <div class="data-table-wrap">
+                        <table class="data-table" id="tableCategories">
+                            <thead><tr>
+                                <th data-key="rank">#</th>
+                                <th data-key="0">Category</th>
+                                <th data-key="1">Orders</th>
+                                <th data-key="2">Revenue</th>
+                                <th data-key="3">Avg Freight (ref.)</th>
+                            </tr></thead>
+                            <tbody id="tableCategoriesBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
